@@ -15,14 +15,17 @@ const CLIENT_HEADERS = new Set([
 // Do not relay cookies, redirects, authentication, or proxy control headers to clients.
 export const SUBSCRIPTION_RESPONSE_HEADERS = new Set([
     'announce',
+    'announce-url',
     'content-disposition',
     'content-type',
+    'network-filter',
     'profile-title',
     'profile-update-interval',
     'profile-web-page-url',
     'routing',
     'subscription-refill-date',
     'subscription-userinfo',
+    'sub-uid',
     'support-url',
     'x-hwid-active',
     'x-hwid-limit',
