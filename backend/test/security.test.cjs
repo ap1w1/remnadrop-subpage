@@ -37,6 +37,9 @@ test('only subscription client metadata reaches panel', () => {
     });
     assert.equal(SUBSCRIPTION_RESPONSE_HEADERS.has('set-cookie'), false);
     assert.equal(SUBSCRIPTION_RESPONSE_HEADERS.has('location'), false);
+    for (const header of ['sub-uid', 'announce-url', 'network-filter']) {
+        assert.equal(SUBSCRIPTION_RESPONSE_HEADERS.has(header), true);
+    }
 });
 
 test('raw subscription request does not inherit admin bearer token', async () => {
