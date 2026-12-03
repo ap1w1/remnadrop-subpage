@@ -6,6 +6,18 @@ const ejs = require('ejs');
 const axios = require('axios');
 const { getSafeClientHeaders, SUBSCRIPTION_RESPONSE_HEADERS } = require('../dist/src/common/axios/subscription-headers.js');
 const { isPublicIpv4, BrandLogoService } = require('../dist/src/modules/root/brand-logo.service.js');
+const { normalizeOptionalSupportUrl } = require('../dist/src/modules/root/normalize-support-url.js');
+
+test('blank support URL keeps a subscription page config usable', () => {
+    for (const supportUrl of ['', '  ', null, undefined]) {
+        const config = { brandingSettings: { supportUrl, title: 'Brand' } };
+        const normalized = normalizeOptionalSupportUrl(config);
+        assert.equal(new URL(normalized.brandingSettings.supportUrl).protocol, 'https:');
+        assert.equal(config.brandingSettings.supportUrl, supportUrl);
+    }
+    const explicit = { brandingSettings: { supportUrl: 'https://support.example.com' } };
+    assert.equal(normalizeOptionalSupportUrl(explicit), explicit);
+});
 
 test('brand logo proxy rejects local and non-HTTPS sources', async () => {
     assert.equal(isPublicIpv4('127.0.0.1'), false);
