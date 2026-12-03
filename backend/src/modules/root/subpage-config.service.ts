@@ -10,6 +10,7 @@ import {
 import { decryptUuid, encryptUuid } from '@common/utils/crypt-utils';
 import { TypedConfigService } from '@common/config/app-config';
 import { AxiosService } from '@common/axios';
+import { normalizeOptionalSupportUrl } from './normalize-support-url';
 
 const CONFIG_TTL_MS = 15_000;
 const RETRY_TTL_MS = 5_000;
@@ -43,7 +44,9 @@ export class SubpageConfigService {
         const request = (async () => {
             const response = await this.axiosService.getSubscriptionPageConfigByUuid(uuid);
             if (response.isOk && response.response) {
-                const parsed = await SubscriptionPageRawConfigSchema.safeParseAsync(response.response.config);
+                const parsed = await SubscriptionPageRawConfigSchema.safeParseAsync(
+                    normalizeOptionalSupportUrl(response.response.config),
+                );
                 if (parsed.success) {
                     const rawBranding = (response.response.config as {
                         brandingSettings?: { pageColors?: unknown };
