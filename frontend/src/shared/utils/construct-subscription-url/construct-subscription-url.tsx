@@ -1,5 +1,7 @@
 import { joinURL, parseURL, stringifyParsedURL } from 'ufo'
 
+const CLIENT_FORMATS = new Set(['stash', 'singbox', 'mihomo', 'json', 'v2ray-json', 'clash'])
+
 export const constructSubscriptionUrl = (currentUrl: string, shortUuid: string): string => {
     const url = parseURL(currentUrl)
 
@@ -8,13 +10,18 @@ export const constructSubscriptionUrl = (currentUrl: string, shortUuid: string):
     url.auth = ''
 
     const segments = url.pathname.split('/').filter(Boolean)
-    const lastSegment = segments.at(-1)
-
-    if (lastSegment !== shortUuid) {
+    while (CLIENT_FORMATS.has(segments.at(-1) ?? '')) {
         segments.pop()
-        segments.push(shortUuid)
-        url.pathname = joinURL('/', ...segments)
     }
+
+    // Older links may contain the subscription token more than once.
+    while (segments.length > 1 && segments.at(-1) === segments.at(-2)) {
+        segments.pop()
+    }
+
+    const tokenIndex = segments.indexOf(shortUuid)
+    const prefix = tokenIndex >= 0 ? segments.slice(0, tokenIndex) : segments.slice(0, -1)
+    url.pathname = joinURL('/', ...prefix, shortUuid)
 
     return stringifyParsedURL(url)
 }
