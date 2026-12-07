@@ -2,10 +2,6 @@ import { Request, Response } from 'express';
 
 import { Get, Controller, Res, Req, Param, Logger, Header } from '@nestjs/common';
 
-import {
-    REQUEST_TEMPLATE_TYPE_VALUES,
-    TRequestTemplateTypeKeys,
-} from '@remnawave/backend-contract';
 import { APP_CONFIG_ROUTE_WO_LEADING_PATH } from '@remnawave/subscription-page-types';
 
 import { GetJWTPayload } from '@common/decorators/get-jwt-payload';
@@ -15,6 +11,7 @@ import { IJwtPayload } from '@common/constants';
 import { SubpageConfigService } from './subpage-config.service';
 import { BrandLogoService } from './brand-logo.service';
 import { RootService } from './root.service';
+import { resolveSubscriptionClientType } from './subscription-route';
 
 @Controller()
 export class RootController {
@@ -43,41 +40,42 @@ export class RootController {
         response.type(image.contentType).send(image.bytes);
     }
 
-    @Get([':shortUuid', ':shortUuid/:clientType'])
+    @Get([':shortUuid', ':shortUuid/:clientType', ':shortUuid/:duplicate/:clientType'])
     async root(
         @ClientIp() clientIp: string,
         @Req() request: Request,
         @Res() response: Response,
         @Param('shortUuid') shortUuid: string,
         @Param('clientType') clientType: string,
+        @Param('duplicate') duplicate: string,
     ) {
         if (request.path.startsWith('/assets') || request.path.startsWith('/locales')) {
             response.socket?.destroy();
             return;
         }
 
-        if (clientType === undefined) {
-            return await this.rootService.serveSubscriptionPage(
-                clientIp,
-                request,
-                response,
-                shortUuid,
-            );
-        }
-
-        if (!REQUEST_TEMPLATE_TYPE_VALUES.includes(clientType as TRequestTemplateTypeKeys)) {
-            this.logger.error('Invalid client type');
-
+        const resolvedClientType = resolveSubscriptionClientType(shortUuid, clientType, duplicate);
+        if (resolvedClientType === null) {
+            this.logger.error('Invalid client type or duplicated subscription token');
             response.socket?.destroy();
             return;
-        } else {
+        }
+
+        if (resolvedClientType === undefined) {
             return await this.rootService.serveSubscriptionPage(
                 clientIp,
                 request,
                 response,
                 shortUuid,
-                clientType as TRequestTemplateTypeKeys,
             );
         }
+
+        return await this.rootService.serveSubscriptionPage(
+            clientIp,
+            request,
+            response,
+            shortUuid,
+            resolvedClientType,
+        );
     }
 }
