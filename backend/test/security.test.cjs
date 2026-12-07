@@ -7,6 +7,16 @@ const axios = require('axios');
 const { getSafeClientHeaders, SUBSCRIPTION_RESPONSE_HEADERS } = require('../dist/src/common/axios/subscription-headers.js');
 const { isPublicIpv4, BrandLogoService } = require('../dist/src/modules/root/brand-logo.service.js');
 const { normalizeOptionalSupportUrl } = require('../dist/src/modules/root/normalize-support-url.js');
+const { resolveSubscriptionClientType } = require('../dist/src/modules/root/subscription-route.js');
+
+test('saved links with a duplicated token serve the base subscription', () => {
+    const token = 'a78bbcb6-86b2-4506-960b-f94d38e2474d';
+    assert.equal(resolveSubscriptionClientType(token, token), undefined);
+    assert.equal(resolveSubscriptionClientType(token, 'json', token), undefined);
+    assert.equal(resolveSubscriptionClientType(token, 'json'), 'json');
+    assert.equal(resolveSubscriptionClientType(token, 'json', 'another-token'), null);
+    assert.equal(resolveSubscriptionClientType(token, 'invalid-format'), null);
+});
 
 test('blank support URL keeps a subscription page config usable', () => {
     for (const supportUrl of ['', '  ', null, undefined]) {
